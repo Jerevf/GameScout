@@ -1,0 +1,117 @@
+{% extends "games/base.html" %}
+
+{% block title %}Mi Perfil — GameScout{% endblock %}
+
+{% block content %}
+<div class="container section">
+    <!-- Header del Perfil -->
+    <div class="profile-header">
+        <div class="profile-avatar">{{ usuario.nombre_usuario|first|upper }}</div>
+        <div class="profile-info">
+            <h2>{{ usuario.nombre_usuario }}</h2>
+            <p>{{ usuario.correo_electronico }} · Miembro desde {{ usuario.fecha_registro|date:"M Y" }}</p>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="profile-tabs">
+        <button class="profile-tab active" onclick="showTab('favoritos')">💜 Favoritos ({{ favoritos|length }})</button>
+        <button class="profile-tab" onclick="showTab('alertas')">🔔 Alertas ({{ alertas|length }})</button>
+    </div>
+
+    <!-- Favoritos -->
+    <div id="tab-favoritos">
+        {% if favoritos %}
+        <div class="games-grid">
+            {% for juego in favoritos %}
+            <a href="{% url 'detalle_juego' juego.id %}" class="game-card" style="text-decoration:none; color:inherit;">
+                <div class="game-card-image">
+                    {% if juego.url_imagen %}
+                    <img src="{{ juego.url_imagen }}" alt="{{ juego.titulo }}" loading="lazy">
+                    {% else %}
+                    <div class="placeholder-img">🎮</div>
+                    {% endif %}
+                </div>
+                <div class="game-card-body">
+                    <div class="game-card-title">{{ juego.titulo }}</div>
+                    <div class="game-card-meta">
+                        {% if juego.desarrollador %}{{ juego.desarrollador.nombre }}{% endif %}
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">💜</div>
+            <h3>No tienes favoritos aún</h3>
+            <p>Explora juegos y agrégalos a tu lista de favoritos.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Alertas -->
+    <div id="tab-alertas" style="display:none;">
+        {% if alertas %}
+        <div class="offers-table-wrapper">
+            <table class="offers-table">
+                <thead>
+                    <tr>
+                        <th>Juego</th>
+                        <th>Tienda</th>
+                        <th>Precio Objetivo</th>
+                        <th>Precio Actual</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for alerta in alertas %}
+                    <tr>
+                        <td><a href="{% url 'detalle_juego' alerta.oferta.juego.id %}">{{ alerta.oferta.juego.titulo
+                                }}</a></td>
+                        <td>{{ alerta.oferta.tienda.nombre }}</td>
+                        <td class="text-purple fw-bold">{{ alerta.oferta.codigo_moneda.simbolo }}{{
+                            alerta.precio_objetivo }}</td>
+                        <td>
+                            {% if alerta.oferta.precio_actual <= alerta.precio_objetivo %} <span
+                                class="text-green fw-bold">{{ alerta.oferta.codigo_moneda.simbolo }}{{
+                                alerta.oferta.precio_actual }} ✓</span>
+                                {% else %}
+                                <span>{{ alerta.oferta.codigo_moneda.simbolo }}{{ alerta.oferta.precio_actual }}</span>
+                                {% endif %}
+                        </td>
+                        <td>
+                            {% if alerta.esta_activa %}
+                            <span class="offer-discount"
+                                style="background:rgba(168,85,247,0.15);color:var(--accent-purple);">Activa</span>
+                            {% else %}
+                            <span class="text-muted">Inactiva</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">🔔</div>
+            <h3>No tienes alertas de precio</h3>
+            <p>Configura alertas en la página de un juego para recibir notificaciones cuando baje de precio.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function showTab(name) {
+        document.getElementById('tab-favoritos').style.display = name === 'favoritos' ? '' : 'none';
+        document.getElementById('tab-alertas').style.display = name === 'alertas' ? '' : 'none';
+        document.querySelectorAll('.profile-tab').forEach(btn => {
+            btn.classList.toggle('active', btn.textContent.toLowerCase().includes(name));
+        });
+    }
+</script>
+{% endblock %}

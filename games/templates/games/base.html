@@ -1,0 +1,74 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="GameScout — Encuentra las mejores ofertas de videojuegos en todas las tiendas.">
+    <title>{% block title %}GameScout{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'games/css/style.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <a href="{% url 'home' %}" class="navbar-brand">GameScout</a>
+
+        <ul class="navbar-links" id="navLinks">
+            <li><a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}active{% endif %}">Inicio</a></li>
+            <li><a href="{% url 'explorar' %}" class="{% if request.resolver_match.url_name == 'explorar' %}active{% endif %}">Explorar</a></li>
+            {% if request.session.usuario_id %}
+                <li><a href="{% url 'perfil' %}" class="{% if request.resolver_match.url_name == 'perfil' %}active{% endif %}">Mi Perfil</a></li>
+                {% if request.session.is_admin %}
+                    <li><a href="{% url 'admin_panel' %}" class="{% if request.resolver_match.url_name == 'admin_panel' %}active{% endif %}">Admin</a></li>
+                {% endif %}
+            {% endif %}
+        </ul>
+
+        <form class="navbar-search" action="{% url 'explorar' %}" method="get">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" name="q" placeholder="Buscar juegos..." value="{{ request.GET.q|default:'' }}">
+        </form>
+
+        <div class="navbar-actions">
+            {% if request.session.usuario_id %}
+                <a href="{% url 'perfil' %}" class="btn btn-secondary btn-sm">{{ request.session.usuario_nombre }}</a>
+                <a href="{% url 'logout' %}" class="btn btn-sm" style="color:var(--text-muted)">Salir</a>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-secondary btn-sm">Iniciar Sesión</a>
+                <a href="{% url 'registro' %}" class="btn btn-primary btn-sm">Registrarse</a>
+            {% endif %}
+        </div>
+
+        <button class="navbar-toggle" onclick="document.getElementById('navLinks').classList.toggle('open')">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+    </nav>
+
+    <!-- Messages -->
+    {% if messages %}
+    <div class="main-content" style="padding-bottom:0">
+        <div class="container" style="padding-top:1rem">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <span class="footer-brand">GameScout</span>
+            <span class="footer-text">© 2026 GameScout — Encuentra las mejores ofertas de videojuegos.</span>
+        </div>
+    </footer>
+
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

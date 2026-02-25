@@ -1,52 +1,351 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GameScout</title>
-    <style>
-        * { margin: 0; padding: 0; }
-        html, body {
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            background-color: #000000;
+{% extends "games/base.html" %}
+{% load static %}
+
+{% block title %}GameScout — Encuentra las Mejores Ofertas{% endblock %}
+
+{% block extra_head %}
+<style>
+    .navbar {
+        background: rgba(10, 10, 15, 0.5);
+        border-bottom-color: transparent;
+    }
+
+    /* Live Deals */
+    .live-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(239, 68, 68, 0.15);
+        color: #ef4444;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 20px;
+        margin-left: 10px;
+        animation: pulse-live 2s infinite;
+    }
+
+    .live-badge::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #ef4444;
+        display: inline-block;
+    }
+
+    @keyframes pulse-live {
+
+        0%,
+        100% {
+            opacity: 1;
         }
-        .scene-wrapper {
-            position: relative;
-            width: 100%;
-            height: 100%;
+
+        50% {
+            opacity: 0.6;
         }
-        spline-viewer {
-            width: 100%;
-            height: 100%;
-            display: block;
-            background-color: #000000;
+    }
+
+    .live-deal-card {
+        background: var(--card-bg);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        transition: all 0.3s;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .live-deal-card:hover {
+        transform: translateY(-4px);
+        border-color: var(--accent);
+        box-shadow: 0 8px 25px rgba(139, 92, 246, 0.15);
+    }
+
+    .live-deal-img {
+        width: 100%;
+        aspect-ratio: 231/87;
+        object-fit: cover;
+    }
+
+    .live-deal-body {
+        padding: 12px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .live-deal-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 6px;
+        line-height: 1.3;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+
+    .live-deal-store {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        margin-bottom: 8px;
+    }
+
+    .live-deal-store img {
+        width: 16px;
+        height: 16px;
+        border-radius: 3px;
+    }
+
+    .live-deal-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: auto;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+    }
+
+    .live-deal-prices {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+    }
+
+    .live-price-sale {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #22c55e;
+    }
+
+    .live-price-original {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        text-decoration: line-through;
+    }
+
+    .live-deal-discount {
+        background: linear-gradient(135deg, #22c55e, #16a34a);
+        color: #fff;
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 6px;
+    }
+
+    .live-deal-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 6px 12px;
+        background: var(--accent);
+        color: #fff;
+        border-radius: 8px;
+        text-decoration: none;
+        transition: background 0.2s;
+    }
+
+    .live-deal-btn:hover {
+        background: var(--accent-hover);
+    }
+
+    .skeleton {
+        background: linear-gradient(90deg, var(--card-bg) 25%, rgba(255, 255, 255, 0.05) 50%, var(--card-bg) 75%);
+        background-size: 200% 100%;
+        animation: shimmer 1.5s infinite;
+        border-radius: 8px;
+    }
+
+    @keyframes shimmer {
+        0% {
+            background-position: 200% 0;
         }
-        .title {
-            position: absolute;
-            top: 8%;
-            left: 50%;
-            transform: translateX(-50%);
-            font-family: system-ui, -apple-system, sans-serif;
-            font-size: clamp(2.5rem, 8vw, 5rem);
-            font-weight: 700;
-            letter-spacing: 0.15em;
-            background: linear-gradient(135deg, #a855f7 0%, #ec4899 50%, #f97316 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            filter: drop-shadow(0 0 30px rgba(168, 85, 247, 0.5));
-            pointer-events: none;
-            z-index: 10;
+
+        100% {
+            background-position: -200% 0;
         }
-    </style>
-</head>
-<body>
-    <div class="scene-wrapper">
-        <h1 class="title">GameScout</h1>
-        <script type="module" src="https://unpkg.com/@splinetool/viewer@1.12.58/build/spline-viewer.js"></script>
-        <spline-viewer url="https://prod.spline.design/enlymFYqeVirHo34/scene.splinecode"></spline-viewer>
+    }
+
+    .live-deal-rating {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.7rem;
+        color: var(--text-muted);
+    }
+
+    .live-deal-rating .score {
+        background: rgba(139, 92, 246, 0.2);
+        color: var(--accent);
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <h1 class="hero-title">GameScout</h1>
+    <p class="hero-subtitle">Compara precios • Encuentra ofertas • Ahorra en cada compra</p>
+    <script type="module" src="https://unpkg.com/@splinetool/viewer@1.12.58/build/spline-viewer.js"></script>
+    <spline-viewer url="https://prod.spline.design/enlymFYqeVirHo34/scene.splinecode"></spline-viewer>
+    <div class="hero-fade"></div>
+</section>
+
+<!-- Mejores Ofertas (BD local) -->
+<section class="section">
+    <div class="container">
+        <h2 class="section-title"><span class="emoji">🔥</span> Mejores Ofertas</h2>
+        {% if ofertas_destacadas %}
+        <div class="games-grid">
+            {% for oferta in ofertas_destacadas %}
+            <a href="{% url 'detalle_juego' oferta.juego.id %}" class="game-card"
+                style="text-decoration:none; color:inherit;">
+                <div class="game-card-image">
+                    {% if oferta.juego.url_imagen %}
+                    <img src="{{ oferta.juego.url_imagen }}" alt="{{ oferta.juego.titulo }}" loading="lazy">
+                    {% else %}
+                    <div class="placeholder-img">🎮</div>
+                    {% endif %}
+                    {% if oferta.porcentaje_descuento %}
+                    <span class="discount-badge">-{{ oferta.porcentaje_descuento }}%</span>
+                    {% endif %}
+                </div>
+                <div class="game-card-body">
+                    <div class="game-card-title">{{ oferta.juego.titulo }}</div>
+                    <div class="game-card-meta">{{ oferta.tienda.nombre }} · {{ oferta.plataforma.nombre }}</div>
+                    <div class="game-card-price">
+                        <span class="price-current">{{ oferta.codigo_moneda.simbolo }}{{ oferta.precio_actual }}</span>
+                        {% if oferta.precio_original != oferta.precio_actual %}
+                        <span class="price-original">{{ oferta.codigo_moneda.simbolo }}{{ oferta.precio_original
+                            }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">🏷️</div>
+            <h3>No hay ofertas disponibles aún</h3>
+            <p>Las ofertas aparecerán aquí cuando se agreguen datos al sistema.</p>
+        </div>
+        {% endif %}
     </div>
-</body>
-</html>
+</section>
+
+<!-- Ofertas en Vivo (CheapShark API) -->
+<section class="section">
+    <div class="container">
+        <h2 class="section-title">
+            <span class="emoji">⚡</span> Ofertas en Vivo
+            <span class="live-badge">EN VIVO</span>
+        </h2>
+        <div id="live-deals-grid" class="games-grid">
+            <!-- Skeletons while loading -->
+            <div class="live-deal-card">
+                <div class="skeleton" style="height:180px"></div>
+            </div>
+            <div class="live-deal-card">
+                <div class="skeleton" style="height:180px"></div>
+            </div>
+            <div class="live-deal-card">
+                <div class="skeleton" style="height:180px"></div>
+            </div>
+            <div class="live-deal-card">
+                <div class="skeleton" style="height:180px"></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Juegos Recientes -->
+<section class="section">
+    <div class="container">
+        <h2 class="section-title"><span class="emoji">🆕</span> Añadidos Recientemente</h2>
+        {% if juegos_recientes %}
+        <div class="games-grid">
+            {% for juego in juegos_recientes %}
+            <a href="{% url 'detalle_juego' juego.id %}" class="game-card" style="text-decoration:none; color:inherit;">
+                <div class="game-card-image">
+                    {% if juego.url_imagen %}
+                    <img src="{{ juego.url_imagen }}" alt="{{ juego.titulo }}" loading="lazy">
+                    {% else %}
+                    <div class="placeholder-img">🎮</div>
+                    {% endif %}
+                </div>
+                <div class="game-card-body">
+                    <div class="game-card-title">{{ juego.titulo }}</div>
+                    <div class="game-card-meta">
+                        {% if juego.desarrollador %}{{ juego.desarrollador.nombre }}{% endif %}
+                        {% if juego.fecha_lanzamiento %} · {{ juego.fecha_lanzamiento }}{% endif %}
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">🎮</div>
+            <h3>Aún no hay juegos registrados</h3>
+            <p>Los juegos aparecerán aquí conforme se carguen en el sistema.</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<script>
+    (function () {
+        const grid = document.getElementById('live-deals-grid');
+
+        fetch('/api/deals/?limit=8&sort=Deal+Rating')
+            .then(r => r.json())
+            .then(data => {
+                if (!data.deals || data.deals.length === 0) {
+                    grid.innerHTML = '<div class="empty-state"><div class="empty-icon">📡</div><h3>Conectando con tiendas...</h3></div>';
+                    return;
+                }
+                grid.innerHTML = data.deals.map(d => {
+                    const hasDeal = parseFloat(d.savings) > 0;
+                    return `
+                <div class="live-deal-card">
+                    <img class="live-deal-img" src="${d.thumb}" alt="${d.title}" loading="lazy"
+                         onerror="this.style.display='none'">
+                    <div class="live-deal-body">
+                        <div class="live-deal-title">${d.title}</div>
+                        <div class="live-deal-store">
+                            <img src="${d.storeIcon}" alt="${d.storeName}" onerror="this.style.display='none'">
+                            ${d.storeName}
+                            ${d.metacriticScore > 0 ? `<span class="live-deal-rating"><span class="score">${d.metacriticScore}</span> MC</span>` : ''}
+                        </div>
+                        <div class="live-deal-footer">
+                            <div class="live-deal-prices">
+                                <span class="live-price-sale">$${d.salePrice}</span>
+                                ${hasDeal ? `<span class="live-price-original">$${d.normalPrice}</span>` : ''}
+                            </div>
+                            ${hasDeal ? `<span class="live-deal-discount">-${Math.round(d.savings)}%</span>` : ''}
+                        </div>
+                        <a href="${d.dealUrl}" target="_blank" rel="noopener" class="live-deal-btn" style="margin-top:8px; text-align:center; justify-content:center;">
+                            Ir a la tienda →
+                        </a>
+                    </div>
+                </div>`;
+                }).join('');
+            })
+            .catch(() => {
+                grid.innerHTML = '<div class="empty-state"><div class="empty-icon">⚠️</div><h3>Error al cargar ofertas en vivo</h3></div>';
+            });
+    })();
+</script>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends "games/base.html" %}
+
+{% block title %}Panel de Administración — GameScout{% endblock %}
+
+{% block content %}
+<div class="container section">
+    <h1 class="section-title"><span class="emoji">⚙️</span> Panel de Administración</h1>
+
+    <!-- Estadísticas -->
+    <div class="admin-stats">
+        <div class="stat-card">
+            <div class="stat-icon">🎮</div>
+            <div class="stat-value">{{ total_juegos }}</div>
+            <div class="stat-label">Juegos</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">🏷️</div>
+            <div class="stat-value">{{ total_ofertas }}</div>
+            <div class="stat-label">Ofertas Activas</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-value">{{ total_usuarios }}</div>
+            <div class="stat-label">Usuarios</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">🔔</div>
+            <div class="stat-value">{{ total_alertas }}</div>
+            <div class="stat-label">Alertas Activas</div>
+        </div>
+    </div>
+
+    <!-- Acciones rápidas -->
+    <div style="margin-bottom: 2rem; display: flex; gap: 0.75rem; flex-wrap: wrap;">
+        <a href="/admin/" class="btn btn-primary" target="_blank">🔧 Django Admin</a>
+    </div>
+
+    <!-- Juegos Recientes -->
+    <div class="admin-table-section">
+        <div class="admin-table-header">
+            <h3>🎮 Juegos Recientes</h3>
+        </div>
+        {% if juegos_recientes %}
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Título</th>
+                    <th>Desarrollador</th>
+                    <th>Lanzamiento</th>
+                    <th>Ofertas</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for juego in juegos_recientes %}
+                <tr>
+                    <td><strong>{{ juego.titulo }}</strong></td>
+                    <td class="text-muted">{% if juego.desarrollador %}{{ juego.desarrollador.nombre }}{% else %}—{% endif %}</td>
+                    <td class="text-muted">{% if juego.fecha_lanzamiento %}{{ juego.fecha_lanzamiento }}{% else %}—{% endif %}</td>
+                    <td>{{ juego.ofertas.count }}</td>
+                    <td class="admin-actions">
+                        <a href="{% url 'detalle_juego' juego.id %}" class="btn btn-secondary btn-sm">Ver</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="text-muted">No hay juegos registrados.</p>
+        {% endif %}
+    </div>
+
+    <!-- Ofertas Recientes -->
+    <div class="admin-table-section">
+        <div class="admin-table-header">
+            <h3>🏷️ Ofertas Recientes</h3>
+        </div>
+        {% if ofertas_recientes %}
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Juego</th>
+                    <th>Tienda</th>
+                    <th>Plataforma</th>
+                    <th>Precio</th>
+                    <th>Descuento</th>
+                    <th>Actualización</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for oferta in ofertas_recientes %}
+                <tr>
+                    <td><a href="{% url 'detalle_juego' oferta.juego.id %}">{{ oferta.juego.titulo }}</a></td>
+                    <td>{{ oferta.tienda.nombre }}</td>
+                    <td>{{ oferta.plataforma.nombre }}</td>
+                    <td class="text-green fw-bold">{{ oferta.codigo_moneda.simbolo }}{{ oferta.precio_actual }}</td>
+                    <td>
+                        {% if oferta.porcentaje_descuento %}
+                        <span class="offer-discount">-{{ oferta.porcentaje_descuento }}%</span>
+                        {% else %}
+                        —
+                        {% endif %}
+                    </td>
+                    <td class="text-muted">{{ oferta.ultima_actualizacion|date:"d/m/Y H:i" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="text-muted">No hay ofertas registradas.</p>
+        {% endif %}
+    </div>
+
+    <!-- Usuarios Recientes -->
+    <div class="admin-table-section">
+        <div class="admin-table-header">
+            <h3>👥 Usuarios Recientes</h3>
+        </div>
+        {% if usuarios_recientes %}
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Usuario</th>
+                    <th>Correo</th>
+                    <th>Registro</th>
+                    <th>Favoritos</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in usuarios_recientes %}
+                <tr>
+                    <td><strong>{{ u.nombre_usuario }}</strong></td>
+                    <td class="text-muted">{{ u.correo_electronico }}</td>
+                    <td class="text-muted">{{ u.fecha_registro|date:"d/m/Y" }}</td>
+                    <td>{{ u.favoritos.count }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="text-muted">No hay usuarios registrados.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

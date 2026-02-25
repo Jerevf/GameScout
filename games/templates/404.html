@@ -1,0 +1,17 @@
+{% extends "games/base.html" %}
+
+{% block title %}404 — Página No Encontrada{% endblock %}
+
+{% block content %}
+<div class="container section" style="text-align:center; padding:4rem 1rem;">
+    <div style="font-size:6rem; margin-bottom:1rem;">🔍</div>
+    <h1
+        style="font-size:3rem; margin-bottom:0.5rem; background:linear-gradient(135deg,var(--accent),#ec4899);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+        404</h1>
+    <h2 style="color:var(--text); margin-bottom:1rem;">Página no encontrada</h2>
+    <p class="text-muted" style="max-width:500px; margin:0 auto 2rem;">La página que buscas no existe o fue movida.
+        Intenta buscar el juego que necesitas.</p>
+    <a href="{% url 'home' %}" class="btn btn-primary">Volver al Inicio</a>
+    <a href="{% url 'explorar' %}" class="btn btn-secondary" style="margin-left:0.5rem;">Explorar Juegos</a>
+</div>
+{% endblock %}

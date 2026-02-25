@@ -1,0 +1,16 @@
+{% extends "games/base.html" %}
+
+{% block title %}500 — Error del Servidor{% endblock %}
+
+{% block content %}
+<div class="container section" style="text-align:center; padding:4rem 1rem;">
+    <div style="font-size:6rem; margin-bottom:1rem;">⚠️</div>
+    <h1
+        style="font-size:3rem; margin-bottom:0.5rem; background:linear-gradient(135deg,#ef4444,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+        500</h1>
+    <h2 style="color:var(--text); margin-bottom:1rem;">Error interno del servidor</h2>
+    <p class="text-muted" style="max-width:500px; margin:0 auto 2rem;">Algo salió mal. Nuestro equipo ha sido
+        notificado. Intenta de nuevo en unos minutos.</p>
+    <a href="{% url 'home' %}" class="btn btn-primary">Volver al Inicio</a>
+</div>
+{% endblock %}

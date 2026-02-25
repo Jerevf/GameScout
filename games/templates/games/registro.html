@@ -1,0 +1,215 @@
+{% extends "games/base.html" %}
+
+{% block title %}Crear Cuenta — GameScout{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-card">
+        <h2>Crear Cuenta</h2>
+        <p class="auth-subtitle">Únete a GameScout y no te pierdas ninguna oferta</p>
+
+        {% if error %}
+        <div class="alert alert-error">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" action="{% url 'registro' %}" id="registroForm">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="nombre_usuario">Nombre de Usuario</label>
+                <input type="text" id="nombre_usuario" name="nombre_usuario" required placeholder="ej. gamer2026"
+                    minlength="3" maxlength="100" pattern="[a-zA-Z0-9_]+" title="Solo letras, números y guiones bajos"
+                    value="{{ nombre_usuario|default:'' }}">
+                <small class="form-hint" id="hint_user"
+                    style="display:none;color:#ef4444;font-size:0.75rem;margin-top:4px;"></small>
+            </div>
+            <div class="form-group">
+                <label for="correo_electronico">Correo Electrónico</label>
+                <input type="email" id="correo_electronico" name="correo_electronico" required
+                    placeholder="tu@correo.com" value="{{ correo_electronico|default:'' }}">
+                <small class="form-hint" id="hint_email"
+                    style="display:none;color:#ef4444;font-size:0.75rem;margin-top:4px;"></small>
+            </div>
+            <div class="form-group" style="position:relative;">
+                <label for="contrasena">Contraseña</label>
+                <input type="password" id="contrasena" name="contrasena" required placeholder="Mínimo 8 caracteres"
+                    minlength="8" style="padding-right:2.5rem;">
+                <button type="button" class="toggle-pass" onclick="togglePassword('contrasena', this)"
+                    aria-label="Mostrar contraseña">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z" />
+                        <circle cx="12" cy="12" r="3" />
+                    </svg>
+                </button>
+                <!-- Password strength -->
+                <div id="passStrength" style="margin-top:6px;display:none;">
+                    <div style="height:4px;border-radius:2px;background:var(--border);overflow:hidden;">
+                        <div id="passBar" style="height:100%;width:0;border-radius:2px;transition:all .3s;"></div>
+                    </div>
+                    <small id="passLabel" style="font-size:0.7rem;margin-top:2px;display:block;"></small>
+                </div>
+            </div>
+            <div class="form-group" style="position:relative;">
+                <label for="contrasena2">Confirmar Contraseña</label>
+                <input type="password" id="contrasena2" name="contrasena2" required placeholder="Repite tu contraseña"
+                    minlength="8" style="padding-right:2.5rem;">
+                <button type="button" class="toggle-pass" onclick="togglePassword('contrasena2', this)"
+                    aria-label="Mostrar contraseña">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z" />
+                        <circle cx="12" cy="12" r="3" />
+                    </svg>
+                </button>
+                <small class="form-hint" id="hint_match" style="display:none;font-size:0.75rem;margin-top:4px;"></small>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;" id="submitBtn">Crear Cuenta</button>
+        </form>
+
+        <div class="form-footer">
+            ¿Ya tienes cuenta? <a href="{% url 'login' %}">Inicia Sesión</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<style>
+    .toggle-pass {
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(15%);
+        background: none;
+        border: none;
+        color: var(--text-muted);
+        cursor: pointer;
+        padding: 4px;
+        transition: color 0.2s;
+    }
+
+    .toggle-pass:hover {
+        color: var(--accent-purple);
+    }
+
+    .toggle-pass.active {
+        color: var(--accent-purple);
+    }
+
+    .field-ok {
+        border-color: #22c55e !important;
+    }
+
+    .field-err {
+        border-color: #ef4444 !important;
+    }
+</style>
+<script>
+    function togglePassword(inputId, btn) {
+        var input = document.getElementById(inputId);
+        if (input.type === 'password') {
+            input.type = 'text';
+            btn.classList.add('active');
+            btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+        } else {
+            input.type = 'password';
+            btn.classList.remove('active');
+            btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+        }
+    }
+
+    // ── Validación en tiempo real ──
+    const user = document.getElementById('nombre_usuario');
+    const email = document.getElementById('correo_electronico');
+    const pass1 = document.getElementById('contrasena');
+    const pass2 = document.getElementById('contrasena2');
+    const hintUser = document.getElementById('hint_user');
+    const hintEmail = document.getElementById('hint_email');
+    const hintMatch = document.getElementById('hint_match');
+    const passStrength = document.getElementById('passStrength');
+    const passBar = document.getElementById('passBar');
+    const passLabel = document.getElementById('passLabel');
+
+    user.addEventListener('input', () => {
+        const v = user.value;
+        if (v.length > 0 && v.length < 3) {
+            hintUser.textContent = 'Mínimo 3 caracteres';
+            hintUser.style.display = 'block';
+            user.classList.add('field-err'); user.classList.remove('field-ok');
+        } else if (v && !/^[a-zA-Z0-9_]+$/.test(v)) {
+            hintUser.textContent = 'Solo letras, números y guiones bajos';
+            hintUser.style.display = 'block';
+            user.classList.add('field-err'); user.classList.remove('field-ok');
+        } else {
+            hintUser.style.display = 'none';
+            user.classList.remove('field-err');
+            if (v.length >= 3) user.classList.add('field-ok');
+        }
+    });
+
+    email.addEventListener('input', () => {
+        const v = email.value;
+        if (v && !v.includes('@')) {
+            hintEmail.textContent = 'Ingresa un correo válido';
+            hintEmail.style.display = 'block';
+            email.classList.add('field-err'); email.classList.remove('field-ok');
+        } else {
+            hintEmail.style.display = 'none';
+            email.classList.remove('field-err');
+            if (v && v.includes('@') && v.includes('.')) email.classList.add('field-ok');
+        }
+    });
+
+    pass1.addEventListener('input', () => {
+        const v = pass1.value;
+        passStrength.style.display = v ? 'block' : 'none';
+        let score = 0;
+        if (v.length >= 8) score++;
+        if (/[A-Z]/.test(v)) score++;
+        if (/[0-9]/.test(v)) score++;
+        if (/[^A-Za-z0-9]/.test(v)) score++;
+
+        const colors = ['#ef4444', '#f97316', '#eab308', '#22c55e'];
+        const labels = ['Muy débil', 'Débil', 'Aceptable', 'Fuerte'];
+        const widths = ['25%', '50%', '75%', '100%'];
+        passBar.style.width = widths[score - 1] || '0';
+        passBar.style.background = colors[score - 1] || '#ef4444';
+        passLabel.textContent = labels[score - 1] || '';
+        passLabel.style.color = colors[score - 1] || '#ef4444';
+
+        if (v.length < 8) {
+            pass1.classList.add('field-err'); pass1.classList.remove('field-ok');
+        } else {
+            pass1.classList.remove('field-err');
+            if (score >= 2) pass1.classList.add('field-ok');
+        }
+        checkMatch();
+    });
+
+    pass2.addEventListener('input', checkMatch);
+
+    function checkMatch() {
+        if (!pass2.value) { hintMatch.style.display = 'none'; return; }
+        if (pass1.value !== pass2.value) {
+            hintMatch.textContent = 'Las contraseñas no coinciden';
+            hintMatch.style.color = '#ef4444';
+            hintMatch.style.display = 'block';
+            pass2.classList.add('field-err'); pass2.classList.remove('field-ok');
+        } else {
+            hintMatch.textContent = '✓ Las contraseñas coinciden';
+            hintMatch.style.color = '#22c55e';
+            hintMatch.style.display = 'block';
+            pass2.classList.remove('field-err'); pass2.classList.add('field-ok');
+        }
+    }
+
+    document.getElementById('registroForm').addEventListener('submit', (e) => {
+        if (pass1.value !== pass2.value) {
+            e.preventDefault();
+            hintMatch.textContent = 'Las contraseñas no coinciden';
+            hintMatch.style.color = '#ef4444';
+            hintMatch.style.display = 'block';
+        }
+    });
+</script>
+{% endblock %}

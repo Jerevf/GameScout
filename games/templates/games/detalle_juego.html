@@ -1,0 +1,404 @@
+{% extends "games/base.html" %}
+
+{% block title %}{{ juego.titulo }} — GameScout{% endblock %}
+
+{% block content %}
+<div class="container section">
+    <!-- Hero: Cover + Info -->
+    <div class="detail-hero">
+        <div class="detail-cover">
+            {% if juego.url_imagen %}
+            <img src="{{ juego.url_imagen }}" alt="{{ juego.titulo }}">
+            {% else %}
+            <div class="placeholder-img">🎮</div>
+            {% endif %}
+        </div>
+
+        <div class="detail-info">
+            <h1>{{ juego.titulo }}</h1>
+
+            <div class="detail-meta">
+                {% if juego.desarrollador %}
+                <div class="detail-meta-item"><span>Desarrollador:</span> <strong>{{ juego.desarrollador.nombre
+                        }}</strong></div>
+                {% endif %}
+                {% if juego.distribuidor %}
+                <div class="detail-meta-item"><span>Distribuidor:</span> <strong>{{ juego.distribuidor.nombre
+                        }}</strong></div>
+                {% endif %}
+                {% if juego.fecha_lanzamiento %}
+                <div class="detail-meta-item"><span>Lanzamiento:</span> <strong>{{ juego.fecha_lanzamiento }}</strong>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if juego.generos.all %}
+            <div class="genre-tags">
+                {% for g in juego.generos.all %}
+                <span class="genre-tag">{{ g.nombre }}</span>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if juego.descripcion %}
+            <div class="detail-description">
+                {{ juego.descripcion|linebreaksbr }}
+            </div>
+            {% endif %}
+
+            {% if request.session.usuario_id %}
+            <div style="margin-top: 1.5rem; display:flex; gap:0.75rem;">
+                <form method="post" action="{% url 'toggle_favorito' juego.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary">
+                        {% if es_favorito %}💜 Quitar de Favoritos{% else %}🤍 Agregar a Favoritos{% endif %}
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Ofertas -->
+    <section class="section" style="padding-top:0">
+        <h2 class="section-title"><span class="emoji">🏷️</span> Ofertas Disponibles</h2>
+        {% if ofertas %}
+        <div class="offers-table-wrapper">
+            <table class="offers-table">
+                <thead>
+                    <tr>
+                        <th>Tienda</th>
+                        <th>Plataforma</th>
+                        <th>Precio Actual</th>
+                        <th>Precio Original</th>
+                        <th>Descuento</th>
+                        <th>Enlace</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for oferta in ofertas %}
+                    <tr>
+                        <td><strong>{{ oferta.tienda.nombre }}</strong></td>
+                        <td>{{ oferta.plataforma.nombre }}</td>
+                        <td class="text-green fw-bold">{{ oferta.codigo_moneda.simbolo }}{{ oferta.precio_actual }}</td>
+                        <td class="text-muted">{{ oferta.codigo_moneda.simbolo }}{{ oferta.precio_original }}</td>
+                        <td>
+                            {% if oferta.porcentaje_descuento %}
+                            <span class="offer-discount">-{{ oferta.porcentaje_descuento }}%</span>
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if oferta.url_directa_oferta %}
+                            <a href="{{ oferta.url_directa_oferta }}" target="_blank" class="btn btn-primary btn-sm">Ir
+                                a la Tienda</a>
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding:2rem">
+            <p class="text-muted">No hay ofertas registradas para este juego.</p>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- Comparador de Precios en Vivo (CheapShark) -->
+    {% if juego.cheapshark_id %}
+    <section class="section" style="padding-top:0">
+        <h2 class="section-title">
+            <span class="emoji">⚡</span> Precios en Vivo
+            <span
+                style="display:inline-flex;align-items:center;gap:4px;background:rgba(239,68,68,0.15);color:#ef4444;font-size:0.7rem;font-weight:600;padding:3px 8px;border-radius:12px;margin-left:8px;">
+                <span
+                    style="width:6px;height:6px;border-radius:50%;background:#ef4444;display:inline-block;animation:pulse-live 2s infinite;"></span>
+                LIVE
+            </span>
+        </h2>
+        <style>
+            @keyframes pulse-live {
+
+                0%,
+                100% {
+                    opacity: 1
+                }
+
+                50% {
+                    opacity: .5
+                }
+            }
+
+            .cs-table {
+                width: 100%;
+                border-collapse: collapse;
+                border-radius: 12px;
+                overflow: hidden;
+            }
+
+            .cs-table th {
+                padding: 10px 14px;
+                text-align: left;
+                color: var(--text-muted);
+                font-size: .75rem;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: .5px;
+                background: rgba(255, 255, 255, .03);
+                border-bottom: 1px solid var(--border);
+            }
+
+            .cs-table td {
+                padding: 10px 14px;
+                border-bottom: 1px solid var(--border);
+                vertical-align: middle;
+            }
+
+            .cs-table tr:last-child td {
+                border-bottom: none;
+            }
+
+            .cs-table tr:hover {
+                background: rgba(139, 92, 246, .04);
+            }
+
+            .cs-store {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-weight: 600;
+            }
+
+            .cs-store img {
+                width: 20px;
+                height: 20px;
+                border-radius: 4px;
+            }
+
+            .cs-price-sale {
+                font-weight: 700;
+                color: #22c55e;
+                font-size: 1rem;
+            }
+
+            .cs-price-retail {
+                color: var(--text-muted);
+                text-decoration: line-through;
+                font-size: .85rem;
+            }
+
+            .cs-discount {
+                background: linear-gradient(135deg, #22c55e, #16a34a);
+                color: #fff;
+                padding: 2px 7px;
+                border-radius: 5px;
+                font-size: .75rem;
+                font-weight: 700;
+            }
+
+            .cs-buy {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                padding: 5px 12px;
+                background: var(--accent);
+                color: #fff;
+                border-radius: 6px;
+                font-size: .75rem;
+                font-weight: 600;
+                text-decoration: none;
+                transition: background .2s;
+            }
+
+            .cs-buy:hover {
+                background: var(--accent-hover);
+            }
+
+            .cs-cheapest {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 10px 14px;
+                background: rgba(34, 197, 94, .08);
+                border: 1px solid rgba(34, 197, 94, .2);
+                border-radius: 10px;
+                margin-bottom: 16px;
+                font-size: .85rem;
+                color: var(--text);
+            }
+
+            .cs-cheapest strong {
+                color: #22c55e;
+            }
+
+            .cs-skeleton {
+                height: 200px;
+                background: linear-gradient(90deg, var(--card-bg) 25%, rgba(255, 255, 255, .04) 50%, var(--card-bg) 75%);
+                background-size: 200% 100%;
+                animation: shimmer 1.5s infinite;
+                border-radius: 12px;
+            }
+
+            @keyframes shimmer {
+                0% {
+                    background-position: 200% 0
+                }
+
+                100% {
+                    background-position: -200% 0
+                }
+            }
+        </style>
+        <div id="cs-price-compare">
+            <div class="cs-skeleton"></div>
+        </div>
+        <script>
+        (function() {
+            const container = document.getElementById('cs-price-compare');
+            const csId = '{{ juego.cheapshark_id }}';
+            fetch(`/api/game/${csId}/deals/`)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.error || !data.deals || data.deals.length === 0) {
+                        container.innerHTML = '<p class="text-muted" style="padding:1rem">No se encontraron precios en vivo para este juego.</p>';
+                        return;
+                    }
+                    let html = '';
+                    if (data.cheapestEver && data.cheapestEver !== '0') {
+                        html += `<div class="cs-cheapest">💰 Precio más bajo de la historia: <strong>$${data.cheapestEver}</strong></div>`;
+                    }
+                    html += `<div class="offers-table-wrapper"><table class="cs-table">
+                        <thead><tr><th>Tienda</th><th>Precio</th><th>Original</th><th>Ahorro</th><th></th></tr></thead><tbody>`;
+                    data.deals.forEach(d => {
+                        const hasSaving = d.savings > 0;
+                        html += `<tr>
+                            <td><div class="cs-store"><img src="${d.storeIcon}" alt="" onerror="this.style.display='none'">${d.storeName}</div></td>
+                            <td><span class="cs-price-sale">$${d.price}</span></td>
+                            <td>${hasSaving ? `<span class="cs-price-retail">$${d.retailPrice}</span>` : '—'}</td>
+                            <td>${hasSaving ? `<span class="cs-discount">-${Math.round(d.savings)}%</span>` : '—'}</td>
+                            <td><a href="${d.dealUrl}" target="_blank" rel="noopener" class="cs-buy">Comprar →</a></td>
+                        </tr>`;
+                    });
+                    html += '</tbody></table></div>';
+                    container.innerHTML = html;
+                })
+                .catch(() => {
+                    container.innerHTML = '<p class="text-muted" style="padding:1rem">Error al cargar precios en vivo.</p>';
+                });
+        })();
+        </script>
+    </section>
+    {% endif %}
+
+    <!-- Historial de Precios -->
+    {% if historial_json %}
+    <section class="section" style="padding-top:0">
+        <h2 class="section-title"><span class="emoji">📈</span> Historial de Precios</h2>
+        <div class="chart-container">
+            <canvas id="priceChart"></canvas>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Requisitos del Sistema -->
+    {% if requisitos %}
+    <section class="section" style="padding-top:0">
+        <h2 class="section-title"><span class="emoji">💻</span> Requisitos del Sistema</h2>
+        <div class="requirements-grid">
+            {% for req in requisitos %}
+            <div class="requirements-card">
+                <h4>{{ req.sistema_operativo }} — {% if req.es_recomendado %}Recomendado{% else %}Mínimo{% endif %}</h4>
+                {% if req.procesador %}
+                <div class="req-item"><span class="req-label">Procesador</span><span class="req-value">{{ req.procesador
+                        }}</span></div>
+                {% endif %}
+                {% if req.memoria_ram_gb %}
+                <div class="req-item"><span class="req-label">RAM</span><span class="req-value">{{ req.memoria_ram_gb }}
+                        GB</span></div>
+                {% endif %}
+                {% if req.tarjeta_grafica %}
+                <div class="req-item"><span class="req-label">Gráfica</span><span class="req-value">{{
+                        req.tarjeta_grafica }}</span></div>
+                {% endif %}
+                {% if req.almacenamiento_gb %}
+                <div class="req-item"><span class="req-label">Almacenamiento</span><span class="req-value">{{
+                        req.almacenamiento_gb }} GB</span></div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- DLCs -->
+    {% if dlcs %}
+    <section class="section" style="padding-top:0">
+        <h2 class="section-title"><span class="emoji">🧩</span> DLCs y Contenido Adicional</h2>
+        <div class="games-grid">
+            {% for dlc in dlcs %}
+            <a href="{% url 'detalle_juego' dlc.id %}" class="game-card" style="text-decoration:none; color:inherit;">
+                <div class="game-card-image">
+                    {% if dlc.url_imagen %}
+                    <img src="{{ dlc.url_imagen }}" alt="{{ dlc.titulo }}" loading="lazy">
+                    {% else %}
+                    <div class="placeholder-img">🧩</div>
+                    {% endif %}
+                </div>
+                <div class="game-card-body">
+                    <div class="game-card-title">{{ dlc.titulo }}</div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if historial_json %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script>
+    const data = {{ historial_json| safe }};
+    const ctx = document.getElementById('priceChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: data.map(d => d.fecha),
+            datasets: [{
+                label: 'Precio',
+                data: data.map(d => d.precio),
+                borderColor: '#a855f7',
+                backgroundColor: 'rgba(168,85,247,0.1)',
+                fill: true,
+                tension: 0.3,
+                pointRadius: 3,
+                pointBackgroundColor: '#a855f7',
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+            },
+            scales: {
+                x: {
+                    ticks: { color: '#6b7280', font: { size: 11 } },
+                    grid: { color: 'rgba(255,255,255,0.05)' }
+                },
+                y: {
+                    ticks: { color: '#6b7280', font: { size: 11 } },
+                    grid: { color: 'rgba(255,255,255,0.05)' }
+                }
+            }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

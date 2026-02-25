@@ -1,32 +1,36 @@
-# Entorno virtual
-venv/
-.venv/
-env/
-
 # Python
 __pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
+*.pyc
+*.pyo
 *.egg-info/
-.eggs/
 dist/
 build/
 
 # Django
-*.log
-local_settings.py
 db.sqlite3
+*.log
 media/
 staticfiles/
+*.pot
+
+# Environment
+.env
+.venv
+env/
+venv/
 
 # IDE
-.idea/
 .vscode/
+.idea/
 *.swp
 *.swo
+*~
 
 # OS
 .DS_Store
 Thumbs.db
+
+# Coverage
+.coverage
+htmlcov/
+coverage/

@@ -1,0 +1,128 @@
+{% extends "games/base.html" %}
+
+{% block title %}Explorar Juegos — GameScout{% endblock %}
+
+{% block content %}
+<div class="container section">
+    <h1 class="section-title"><span class="emoji">🔍</span> Explorar Juegos</h1>
+
+    <div class="explore-layout">
+        <!-- Sidebar de Filtros -->
+        <aside class="filter-sidebar">
+            <form method="get" action="{% url 'explorar' %}">
+                <!-- Búsqueda -->
+                <div class="filter-group">
+                    <h4>Búsqueda</h4>
+                    <input type="text" name="q" value="{{ query|default:'' }}" placeholder="Nombre del juego..."
+                        style="width:100%;padding:0.5rem;background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);color:var(--text-primary);font-family:var(--font-family);font-size:0.85rem;outline:none;">
+                </div>
+
+                <!-- Género -->
+                <div class="filter-group">
+                    <h4>Género</h4>
+                    <select name="genero" id="filtro-genero">
+                        <option value="">Todos</option>
+                        {% for g in generos %}
+                        <option value="{{ g.id }}">{{ g.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Plataforma -->
+                <div class="filter-group">
+                    <h4>Plataforma</h4>
+                    <select name="plataforma" id="filtro-plataforma">
+                        <option value="">Todas</option>
+                        {% for p in plataformas %}
+                        <option value="{{ p.id }}">{{ p.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Tienda -->
+                <div class="filter-group">
+                    <h4>Tienda</h4>
+                    <select name="tienda" id="filtro-tienda">
+                        <option value="">Todas</option>
+                        {% for t in tiendas %}
+                        <option value="{{ t.id }}">{{ t.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width:100%; margin-top:0.5rem;">Filtrar</button>
+            </form>
+        </aside>
+
+        <!-- Grid de Juegos -->
+        <div>
+            {% if juegos %}
+            <div class="games-grid">
+                {% for juego in juegos %}
+                <a href="{% url 'detalle_juego' juego.id %}" class="game-card"
+                    style="text-decoration:none; color:inherit;">
+                    <div class="game-card-image">
+                        {% if juego.url_imagen %}
+                        <img src="{{ juego.url_imagen }}" alt="{{ juego.titulo }}" loading="lazy">
+                        {% else %}
+                        <div class="placeholder-img">🎮</div>
+                        {% endif %}
+                    </div>
+                    <div class="game-card-body">
+                        <div class="game-card-title">{{ juego.titulo }}</div>
+                        <div class="game-card-meta">
+                            {% if juego.desarrollador %}{{ juego.desarrollador.nombre }}{% endif %}
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+
+            <!-- Paginación -->
+            {% if juegos.has_other_pages %}
+            <div class="pagination">
+                {% if juegos.has_previous %}
+                <a
+                    href="?page={{ juegos.previous_page_number }}&q={{ query|default:'' }}&genero={{ genero_sel|default:'' }}&plataforma={{ plataforma_sel|default:'' }}&tienda={{ tienda_sel|default:'' }}">‹</a>
+                {% endif %}
+                {% for num in juegos.paginator.page_range %}
+                {% if juegos.number == num %}
+                <span class="current">{{ num }}</span>
+                {% elif num > juegos.number|add:'-3' and num < juegos.number|add:'3' %} <a
+                    href="?page={{ num }}&q={{ query|default:'' }}&genero={{ genero_sel|default:'' }}&plataforma={{ plataforma_sel|default:'' }}&tienda={{ tienda_sel|default:'' }}">
+                    {{ num }}</a>
+                    {% endif %}
+                    {% endfor %}
+                    {% if juegos.has_next %}
+                    <a
+                        href="?page={{ juegos.next_page_number }}&q={{ query|default:'' }}&genero={{ genero_sel|default:'' }}&plataforma={{ plataforma_sel|default:'' }}&tienda={{ tienda_sel|default:'' }}">›</a>
+                    {% endif %}
+            </div>
+            {% endif %}
+
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">🔍</div>
+                <h3>No se encontraron juegos</h3>
+                <p>Intenta ajustar los filtros o el término de búsqueda.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var params = new URLSearchParams(window.location.search);
+        ['genero', 'plataforma', 'tienda'].forEach(function (name) {
+            var val = params.get(name);
+            if (val) {
+                var sel = document.getElementById('filtro-' + name);
+                if (sel) sel.value = val;
+            }
+        });
+    });
+</script>
+{% endblock %}
