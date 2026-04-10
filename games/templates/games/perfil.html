@@ -6,21 +6,33 @@
 <div class="container section">
     <!-- Header del Perfil -->
     <div class="profile-header">
+        {% if usuario.url_avatar %}
+        <img src="{{ usuario.url_avatar }}" alt="Avatar" class="profile-avatar-img">
+        {% else %}
         <div class="profile-avatar">{{ usuario.nombre_usuario|first|upper }}</div>
+        {% endif %}
         <div class="profile-info">
-            <h2>{{ usuario.nombre_usuario }}</h2>
-            <p>{{ usuario.correo_electronico }} · Miembro desde {{ usuario.fecha_registro|date:"M Y" }}</p>
+            <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+                <div>
+                    <h2>{{ usuario.nombre_usuario }}</h2>
+                    <p>{{ usuario.correo_electronico }} · Miembro desde {{ usuario.fecha_registro|date:"M Y" }}</p>
+                </div>
+                <button onclick="copyWishlistLink()" class="btn btn-secondary btn-sm" style="display:flex; align-items:center; gap:6px;">
+                    🔗 Compartir Wishlist
+                </button>
+            </div>
         </div>
     </div>
 
     <!-- Tabs -->
     <div class="profile-tabs">
-        <button class="profile-tab active" onclick="showTab('favoritos')">💜 Favoritos ({{ favoritos|length }})</button>
+        <button class="profile-tab {% if tab_activa != 'config' %}active{% endif %}" onclick="showTab('favoritos')">💜 Favoritos ({{ favoritos|length }})</button>
         <button class="profile-tab" onclick="showTab('alertas')">🔔 Alertas ({{ alertas|length }})</button>
+        <button class="profile-tab {% if tab_activa == 'config' %}active{% endif %}" onclick="showTab('config')">⚙️ Configuración</button>
     </div>
 
     <!-- Favoritos -->
-    <div id="tab-favoritos">
+    <div id="tab-favoritos" {% if tab_activa == 'config' %}style="display:none;"{% endif %}>
         {% if favoritos %}
         <div class="games-grid">
             {% for juego in favoritos %}
@@ -62,23 +74,21 @@
                         <th>Precio Objetivo</th>
                         <th>Precio Actual</th>
                         <th>Estado</th>
+                        <th></th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for alerta in alertas %}
                     <tr>
-                        <td><a href="{% url 'detalle_juego' alerta.oferta.juego.id %}">{{ alerta.oferta.juego.titulo
-                                }}</a></td>
+                        <td><a href="{% url 'detalle_juego' alerta.oferta.juego.id %}">{{ alerta.oferta.juego.titulo }}</a></td>
                         <td>{{ alerta.oferta.tienda.nombre }}</td>
-                        <td class="text-purple fw-bold">{{ alerta.oferta.codigo_moneda.simbolo }}{{
-                            alerta.precio_objetivo }}</td>
+                        <td class="text-purple fw-bold">{{ alerta.oferta.codigo_moneda.simbolo }}{{ alerta.precio_objetivo }}</td>
                         <td>
-                            {% if alerta.oferta.precio_actual <= alerta.precio_objetivo %} <span
-                                class="text-green fw-bold">{{ alerta.oferta.codigo_moneda.simbolo }}{{
-                                alerta.oferta.precio_actual }} ✓</span>
-                                {% else %}
+                            {% if alerta.oferta.precio_actual <= alerta.precio_objetivo %}
+                                <span class="text-green fw-bold">{{ alerta.oferta.codigo_moneda.simbolo }}{{ alerta.oferta.precio_actual }} ✓</span>
+                            {% else %}
                                 <span>{{ alerta.oferta.codigo_moneda.simbolo }}{{ alerta.oferta.precio_actual }}</span>
-                                {% endif %}
+                            {% endif %}
                         </td>
                         <td>
                             {% if alerta.esta_activa %}
@@ -87,6 +97,12 @@
                             {% else %}
                             <span class="text-muted">Inactiva</span>
                             {% endif %}
+                        </td>
+                        <td>
+                            <form method="post" action="{% url 'eliminar_alerta' alerta.id %}" style="display:inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm" style="color:var(--accent-red);background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);font-size:0.75rem;padding:4px 10px;border-radius:6px;cursor:pointer;" title="Eliminar alerta">✕</button>
+                            </form>
                         </td>
                     </tr>
                     {% endfor %}
@@ -101,16 +117,87 @@
         </div>
         {% endif %}
     </div>
+
+    <!-- Configuración -->
+    <div id="tab-config" {% if tab_activa != 'config' %}style="display:none;"{% endif %}>
+        <div class="auth-card" style="max-width:520px;">
+            <h3 style="margin-bottom:0.5rem;">Editar Perfil</h3>
+            <p class="auth-subtitle">Actualiza tu información personal</p>
+
+            {% if errores_config %}
+                {% for err in errores_config %}
+                <div class="alert alert-error">{{ err }}</div>
+                {% endfor %}
+            {% endif %}
+
+            <form method="post" action="{% url 'editar_perfil' %}">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="nombre_usuario">Nombre de usuario</label>
+                    <input type="text" id="nombre_usuario" name="nombre_usuario"
+                        value="{{ usuario.nombre_usuario }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="correo_electronico">Correo electrónico</label>
+                    <input type="email" id="correo_electronico" name="correo_electronico"
+                        value="{{ usuario.correo_electronico }}" required>
+                </div>
+
+                <hr style="border-color:var(--border-subtle);margin:1.5rem 0;">
+                <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:1rem;">
+                    {% if usuario.hash_contrasena %}
+                    Deja los campos de contraseña vacíos si no deseas cambiarla.
+                    {% else %}
+                    Tu cuenta usa inicio de sesión con Google. Puedes establecer una contraseña aquí si lo deseas.
+                    {% endif %}
+                </p>
+
+                {% if usuario.hash_contrasena %}
+                <div class="form-group">
+                    <label for="password_actual">Contraseña actual</label>
+                    <input type="password" id="password_actual" name="password_actual"
+                        placeholder="Solo si vas a cambiar la contraseña">
+                </div>
+                {% endif %}
+                <div class="form-group">
+                    <label for="password_nueva">Nueva contraseña</label>
+                    <input type="password" id="password_nueva" name="password_nueva"
+                        placeholder="Mínimo 8 caracteres" minlength="8">
+                </div>
+                <div class="form-group">
+                    <label for="password_nueva2">Confirmar nueva contraseña</label>
+                    <input type="password" id="password_nueva2" name="password_nueva2"
+                        placeholder="Repite la nueva contraseña" minlength="8">
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width:100%;">Guardar Cambios</button>
+            </form>
+        </div>
+    </div>
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
+    function copyWishlistLink() {
+        const url = window.location.origin + "{% url 'wishlist_publica' usuario.id %}";
+        navigator.clipboard.writeText(url).then(() => {
+            alert('¡Enlace de wishlist copiado al portapapeles!');
+        });
+    }
+
     function showTab(name) {
-        document.getElementById('tab-favoritos').style.display = name === 'favoritos' ? '' : 'none';
-        document.getElementById('tab-alertas').style.display = name === 'alertas' ? '' : 'none';
+        ['favoritos', 'alertas', 'config'].forEach(t => {
+            document.getElementById('tab-' + t).style.display = t === name ? '' : 'none';
+        });
         document.querySelectorAll('.profile-tab').forEach(btn => {
-            btn.classList.toggle('active', btn.textContent.toLowerCase().includes(name));
+            const tabMap = { '💜': 'favoritos', '🔔': 'alertas', '⚙': 'config' };
+            const icon = btn.textContent.trim().charAt(0);
+            btn.classList.toggle('active',
+                (icon === '💜' && name === 'favoritos') ||
+                (icon === '🔔' && name === 'alertas') ||
+                (icon === '⚙' && name === 'config')
+            );
         });
     }
 </script>

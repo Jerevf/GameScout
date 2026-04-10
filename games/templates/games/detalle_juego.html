@@ -15,16 +15,19 @@
         </div>
 
         <div class="detail-info">
-            <h1>{{ juego.titulo }}</h1>
+            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                <h1>{{ juego.titulo }}</h1>
+                <button onclick="addToComparator('{{ juego.id }}')" id="compare-btn" class="btn btn-secondary btn-sm" style="display:flex; align-items:center; gap:6px;">
+                    ⚖️ Comparar
+                </button>
+            </div>
 
             <div class="detail-meta">
                 {% if juego.desarrollador %}
-                <div class="detail-meta-item"><span>Desarrollador:</span> <strong>{{ juego.desarrollador.nombre
-                        }}</strong></div>
+                <div class="detail-meta-item"><span>Desarrollador:</span> <strong>{{ juego.desarrollador.nombre }}</strong></div>
                 {% endif %}
                 {% if juego.distribuidor %}
-                <div class="detail-meta-item"><span>Distribuidor:</span> <strong>{{ juego.distribuidor.nombre
-                        }}</strong></div>
+                <div class="detail-meta-item"><span>Distribuidor:</span> <strong>{{ juego.distribuidor.nombre }}</strong></div>
                 {% endif %}
                 {% if juego.fecha_lanzamiento %}
                 <div class="detail-meta-item"><span>Lanzamiento:</span> <strong>{{ juego.fecha_lanzamiento }}</strong>
@@ -105,6 +108,52 @@
         {% else %}
         <div class="empty-state" style="padding:2rem">
             <p class="text-muted">No hay ofertas registradas para este juego.</p>
+        </div>
+        {% endif %}
+
+        {% if request.session.usuario_id and ofertas %}
+        <!-- Crear Alerta de Precio -->
+        <div class="auth-card" style="max-width:480px; margin-top:1.5rem; padding:1.5rem;">
+            <h4 style="margin-bottom:0.75rem; font-size:1rem;">🔔 Crear Alerta de Precio</h4>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:1rem;">
+                Te notificaremos por correo cuando el precio baje a tu objetivo.
+            </p>
+            <form method="post" action="" id="alert-form" style="display:flex; gap:0.75rem; align-items:flex-end; flex-wrap:wrap;">
+                {% csrf_token %}
+                <div class="form-group" style="margin-bottom:0; flex:1; min-width:150px;">
+                    <label for="alert-oferta" style="font-size:0.75rem;">Oferta</label>
+                    <select id="alert-oferta" style="width:100%;padding:0.5rem;background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);color:var(--text-primary);font-family:var(--font-family);font-size:0.82rem;outline:none;">
+                        {% for oferta in ofertas %}
+                        <option value="{% url 'crear_alerta' oferta.id %}" data-precio="{{ oferta.precio_actual }}">
+                            {{ oferta.tienda.nombre }} — {{ oferta.codigo_moneda.simbolo }}{{ oferta.precio_actual }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group" style="margin-bottom:0; width:120px;">
+                    <label for="precio_objetivo" style="font-size:0.75rem;">Precio objetivo ($)</label>
+                    <input type="number" id="precio_objetivo" name="precio_objetivo" step="0.01" min="0.01" required
+                        placeholder="9.99"
+                        style="width:100%;padding:0.5rem;background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);color:var(--text-primary);font-family:var(--font-family);font-size:0.82rem;outline:none;">
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm" style="height:36px;">Crear Alerta</button>
+            </form>
+            <script>
+                (function(){
+                    const form = document.getElementById('alert-form');
+                    const select = document.getElementById('alert-oferta');
+                    if (form && select) {
+                        form.addEventListener('submit', function(e) {
+                            form.action = select.value;
+                        });
+                        select.addEventListener('change', function() {
+                            const opt = select.options[select.selectedIndex];
+                            const p = opt.getAttribute('data-precio');
+                            if (p) document.getElementById('precio_objetivo').placeholder = p;
+                        });
+                    }
+                })();
+            </script>
         </div>
         {% endif %}
     </section>
@@ -314,20 +363,16 @@
             <div class="requirements-card">
                 <h4>{{ req.sistema_operativo }} — {% if req.es_recomendado %}Recomendado{% else %}Mínimo{% endif %}</h4>
                 {% if req.procesador %}
-                <div class="req-item"><span class="req-label">Procesador</span><span class="req-value">{{ req.procesador
-                        }}</span></div>
+                <div class="req-item"><span class="req-label">Procesador</span><span class="req-value">{{ req.procesador }}</span></div>
                 {% endif %}
                 {% if req.memoria_ram_gb %}
-                <div class="req-item"><span class="req-label">RAM</span><span class="req-value">{{ req.memoria_ram_gb }}
-                        GB</span></div>
+                <div class="req-item"><span class="req-label">RAM</span><span class="req-value">{{ req.memoria_ram_gb }} GB</span></div>
                 {% endif %}
                 {% if req.tarjeta_grafica %}
-                <div class="req-item"><span class="req-label">Gráfica</span><span class="req-value">{{
-                        req.tarjeta_grafica }}</span></div>
+                <div class="req-item"><span class="req-label">Gráfica</span><span class="req-value">{{ req.tarjeta_grafica }}</span></div>
                 {% endif %}
                 {% if req.almacenamiento_gb %}
-                <div class="req-item"><span class="req-label">Almacenamiento</span><span class="req-value">{{
-                        req.almacenamiento_gb }} GB</span></div>
+                <div class="req-item"><span class="req-label">Almacenamiento</span><span class="req-value">{{ req.almacenamiento_gb }} GB</span></div>
                 {% endif %}
             </div>
             {% endfor %}
@@ -364,7 +409,7 @@
 {% if historial_json %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 <script>
-    const data = {{ historial_json| safe }};
+    const data = {{ historial_json|safe }};
     const ctx = document.getElementById('priceChart').getContext('2d');
     new Chart(ctx, {
         type: 'line',
@@ -401,4 +446,23 @@
     });
 </script>
 {% endif %}
+    <script>
+        function addToComparator(gameId) {
+            let ids = JSON.parse(localStorage.getItem('comparator') || '[]');
+            if (!ids.includes(gameId)) {
+                ids.push(gameId);
+                localStorage.setItem('comparator', JSON.stringify(ids));
+                const badge = document.getElementById('comparator-badge');
+                const count = document.getElementById('comparator-count');
+                if (badge && count) {
+                    badge.style.display = 'inline-flex';
+                    count.textContent = ids.length;
+                    badge.href = '/comparar/?juegos=' + ids.join('&juegos=');
+                }
+                alert('Juego agregado al comparador.');
+            } else {
+                alert('Este juego ya está en el comparador.');
+            }
+        }
+    </script>
 {% endblock %}

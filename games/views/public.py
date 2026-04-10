@@ -1,10 +1,10 @@
 """
-Vistas públicas: home, explorar, detalle de juego.
+Vistas públicas: home, explorar, detalle de juego, comparador.
 """
 import json
 from django.shortcuts import render, get_object_or_404
 from django.core.paginator import Paginator
-from django.db.models import Min
+from django.db.models import Min, Q
 from django.views.decorators.cache import cache_page
 
 from games.models import (
@@ -14,7 +14,6 @@ from games.models import (
 from games.utils import get_usuario
 
 
-@cache_page(60 * 5)
 def home(request):
     """Página principal con ofertas destacadas y juegos recientes."""
     ofertas_destacadas = (
@@ -35,7 +34,7 @@ def home(request):
 
 
 def explorar(request):
-    """Catálogo de juegos con filtros y paginación."""
+    """Catálogo de juegos con filtros avanzados, rango de precio y ordenamiento."""
     juegos = (
         Juegos.objects
         .select_related('desarrollador')
@@ -45,6 +44,9 @@ def explorar(request):
     genero_sel = request.GET.get('genero', '')
     plataforma_sel = request.GET.get('plataforma', '')
     tienda_sel = request.GET.get('tienda', '')
+    precio_min = request.GET.get('precio_min', '')
+    precio_max = request.GET.get('precio_max', '')
+    ordenar = request.GET.get('ordenar', 'reciente')
 
     if query:
         juegos = juegos.filter(titulo__icontains=query)
@@ -55,7 +57,28 @@ def explorar(request):
     if tienda_sel:
         juegos = juegos.filter(ofertas__tienda__id=tienda_sel).distinct()
 
-    juegos = juegos.order_by('-fecha_creacion')
+    # Filtros de precio
+    if precio_min:
+        try:
+            juegos = juegos.filter(precio_minimo__gte=float(precio_min))
+        except ValueError:
+            pass
+    if precio_max:
+        try:
+            juegos = juegos.filter(precio_minimo__lte=float(precio_max))
+        except ValueError:
+            pass
+
+    # Ordenamiento
+    orden_map = {
+        'reciente': '-fecha_creacion',
+        'nombre': 'titulo',
+        'nombre_desc': '-titulo',
+        'precio': 'precio_minimo',
+        'precio_desc': '-precio_minimo',
+    }
+    juegos = juegos.order_by(orden_map.get(ordenar, '-fecha_creacion'))
+
     paginator = Paginator(juegos, 12)
     page = request.GET.get('page', 1)
     juegos = paginator.get_page(page)
@@ -69,6 +92,9 @@ def explorar(request):
         'genero_sel': genero_sel,
         'plataforma_sel': plataforma_sel,
         'tienda_sel': tienda_sel,
+        'precio_min': precio_min,
+        'precio_max': precio_max,
+        'ordenar': ordenar,
     })
 
 
@@ -116,3 +142,24 @@ def detalle_juego(request, juego_id):
         'historial_json': historial_json,
         'es_favorito': es_favorito,
     })
+
+
+def comparar_precios(request):
+    """Comparador de precios: muestra ofertas de varios juegos lado a lado."""
+    ids = request.GET.getlist('juegos')
+    juegos = []
+    if ids:
+        juegos = list(
+            Juegos.objects
+            .filter(id__in=ids)
+            .select_related('desarrollador')
+            .prefetch_related(
+                'ofertas__tienda',
+                'ofertas__plataforma',
+                'ofertas__codigo_moneda',
+            )
+        )
+    return render(request, 'games/comparar.html', {
+        'juegos': juegos,
+    })
+

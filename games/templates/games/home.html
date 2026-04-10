@@ -267,6 +267,11 @@
                 <div class="skeleton" style="height:180px"></div>
             </div>
         </div>
+        <div style="text-align:center; margin-top:1.5rem;">
+            <button id="load-more-btn" class="btn btn-secondary" style="padding:0.6rem 2rem;">
+                Cargar más ofertas ↓
+            </button>
+        </div>
     </div>
 </section>
 
@@ -308,17 +313,14 @@
 <script>
     (function () {
         const grid = document.getElementById('live-deals-grid');
+        let currentPage = 0;
+        const limit = 8;
+        let loading = false;
+        let noMore = false;
 
-        fetch('/api/deals/?limit=8&sort=Deal+Rating')
-            .then(r => r.json())
-            .then(data => {
-                if (!data.deals || data.deals.length === 0) {
-                    grid.innerHTML = '<div class="empty-state"><div class="empty-icon">📡</div><h3>Conectando con tiendas...</h3></div>';
-                    return;
-                }
-                grid.innerHTML = data.deals.map(d => {
-                    const hasDeal = parseFloat(d.savings) > 0;
-                    return `
+        function renderDeal(d) {
+            const hasDeal = parseFloat(d.savings) > 0;
+            return `
                 <div class="live-deal-card">
                     <img class="live-deal-img" src="${d.thumb}" alt="${d.title}" loading="lazy"
                          onerror="this.style.display='none'">
@@ -341,11 +343,60 @@
                         </a>
                     </div>
                 </div>`;
-                }).join('');
-            })
-            .catch(() => {
-                grid.innerHTML = '<div class="empty-state"><div class="empty-icon">⚠️</div><h3>Error al cargar ofertas en vivo</h3></div>';
+        }
+
+        function loadDeals(append) {
+            if (loading || noMore) return;
+            loading = true;
+
+            fetch(`/api/deals/?limit=${limit}&page=${currentPage}&sort=Deal+Rating`)
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.deals || data.deals.length === 0) {
+                        if (!append) {
+                            grid.innerHTML = '<div class="empty-state"><div class="empty-icon">📡</div><h3>Conectando con tiendas...</h3></div>';
+                        }
+                        noMore = true;
+                        const btn = document.getElementById('load-more-btn');
+                        if (btn) btn.style.display = 'none';
+                        loading = false;
+                        return;
+                    }
+
+                    const html = data.deals.map(renderDeal).join('');
+                    if (append) {
+                        grid.insertAdjacentHTML('beforeend', html);
+                    } else {
+                        grid.innerHTML = html;
+                    }
+
+                    if (data.deals.length < limit) {
+                        noMore = true;
+                        const btn = document.getElementById('load-more-btn');
+                        if (btn) btn.style.display = 'none';
+                    }
+
+                    loading = false;
+                })
+                .catch(() => {
+                    if (!append) {
+                        grid.innerHTML = '<div class="empty-state"><div class="empty-icon">⚠️</div><h3>Error al cargar ofertas en vivo</h3></div>';
+                    }
+                    loading = false;
+                });
+        }
+
+        // Cargar primera página
+        loadDeals(false);
+
+        // Botón "Cargar más"
+        const loadMoreBtn = document.getElementById('load-more-btn');
+        if (loadMoreBtn) {
+            loadMoreBtn.addEventListener('click', function() {
+                currentPage++;
+                loadDeals(true);
             });
+        }
     })();
 </script>
 {% endblock %}

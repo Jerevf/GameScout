@@ -41,10 +41,13 @@ def api_live_deals(request):
     GET /api/deals/?page=0&sort=Deal+Rating&title=&limit=20
     Devuelve ofertas en vivo de CheapShark.
     """
-    page = int(request.GET.get('page', 0))
+    try:
+        page = int(request.GET.get('page', 0))
+        limit = min(int(request.GET.get('limit', 20)), 60)
+    except (ValueError, TypeError):
+        return JsonResponse({'error': 'Parámetros inválidos'}, status=400)
     sort = request.GET.get('sort', 'Deal Rating')
     title = request.GET.get('title', '').strip() or None
-    limit = min(int(request.GET.get('limit', 20)), 60)
 
     def fetch():
         deals = CheapSharkAPI.get_deals(
@@ -84,7 +87,10 @@ def api_search_games(request):
     Busca juegos en CheapShark.
     """
     query = request.GET.get('q', '').strip()
-    limit = min(int(request.GET.get('limit', 10)), 20)
+    try:
+        limit = min(int(request.GET.get('limit', 10)), 20)
+    except (ValueError, TypeError):
+        return JsonResponse({'error': 'Parámetro limit inválido'}, status=400)
 
     if not query or len(query) < 2:
         return JsonResponse({'results': [], 'query': query})

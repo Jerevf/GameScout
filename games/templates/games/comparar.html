@@ -1,0 +1,73 @@
+{% extends "games/base.html" %}
+
+{% block title %}Comparador de Precios — GameScout{% endblock %}
+
+{% block content %}
+<div class="container section">
+    <h1 class="section-title"><span class="emoji">⚖️</span> Comparador de Precios</h1>
+
+    {% if juegos %}
+    <div class="comparator-grid">
+        {% for juego in juegos %}
+        <div class="comparator-card">
+            <div class="comparator-header">
+                {% if juego.url_imagen %}
+                <img src="{{ juego.url_imagen }}" alt="{{ juego.titulo }}" class="comparator-img">
+                {% else %}
+                <div class="placeholder-img" style="height:120px;">🎮</div>
+                {% endif %}
+                <h3><a href="{% url 'detalle_juego' juego.id %}" style="color:var(--text-primary);text-decoration:none;">{{ juego.titulo }}</a></h3>
+                {% if juego.desarrollador %}
+                <p style="color:var(--text-muted);font-size:0.8rem;">{{ juego.desarrollador.nombre }}</p>
+                {% endif %}
+            </div>
+            <div class="comparator-offers">
+                {% for oferta in juego.ofertas.all %}
+                <div class="comparator-offer-row">
+                    <span class="comparator-store">{{ oferta.tienda.nombre }}</span>
+                    <span class="comparator-platform" style="color:var(--text-muted);font-size:0.75rem;">{{ oferta.plataforma.nombre }}</span>
+                    <div class="comparator-prices">
+                        <span class="text-green fw-bold">{{ oferta.codigo_moneda.simbolo }}{{ oferta.precio_actual }}</span>
+                        {% if oferta.porcentaje_descuento %}
+                        <span class="offer-discount" style="font-size:0.7rem;">-{{ oferta.porcentaje_descuento }}%</span>
+                        {% endif %}
+                    </div>
+                    {% if oferta.url_directa_oferta %}
+                    <a href="{{ oferta.url_directa_oferta }}" target="_blank" class="btn btn-primary btn-sm" style="font-size:0.7rem;padding:3px 8px;">Comprar</a>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <p class="text-muted" style="padding:0.5rem; font-size:0.85rem;">Sin ofertas registradas</p>
+                {% endfor %}
+            </div>
+            <button onclick="removeFromComparator('{{ juego.id }}')" class="btn btn-sm" style="margin-top:0.75rem;width:100%;color:var(--accent-red);background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);font-size:0.75rem;cursor:pointer;">
+                ✕ Quitar del comparador
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">⚖️</div>
+        <h3>No hay juegos para comparar</h3>
+        <p>Agrega juegos al comparador desde la página de detalle de cada juego.</p>
+        <a href="{% url 'explorar' %}" class="btn btn-primary" style="margin-top:1rem;display:inline-block;text-decoration:none;">Explorar Juegos</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function removeFromComparator(gameId) {
+        let ids = JSON.parse(localStorage.getItem('comparator') || '[]');
+        ids = ids.filter(id => id !== gameId);
+        localStorage.setItem('comparator', JSON.stringify(ids));
+        if (ids.length > 0) {
+            window.location.href = '/comparar/?juegos=' + ids.join('&juegos=');
+        } else {
+            window.location.href = '/comparar/';
+        }
+    }
+</script>
+{% endblock %}

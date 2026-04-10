@@ -1,10 +1,14 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="GameScout — Encuentra las mejores ofertas de videojuegos en todas las tiendas.">
+    <meta name="theme-color" content="#0a0a0f">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="{% static 'games/icons/icon-192.png' %}" type="image/png">
+    <link rel="apple-touch-icon" href="{% static 'games/icons/icon-192.png' %}">
     <title>{% block title %}GameScout{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'games/css/style.css' %}">
     {% block extra_head %}{% endblock %}
@@ -31,9 +35,23 @@
         </form>
 
         <div class="navbar-actions">
+            <!-- Theme Toggle -->
+            <button id="theme-toggle" class="theme-toggle-btn" title="Cambiar tema" aria-label="Cambiar tema">
+                <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+
+            <!-- Comparador badge -->
+            <a href="{% url 'comparar_precios' %}" id="comparator-badge" class="comparator-nav-btn" title="Comparador" style="display:none;">
+                ⚖️ <span id="comparator-count">0</span>
+            </a>
+
             {% if request.session.usuario_id %}
                 <a href="{% url 'perfil' %}" class="btn btn-secondary btn-sm">{{ request.session.usuario_nombre }}</a>
-                <a href="{% url 'logout' %}" class="btn btn-sm" style="color:var(--text-muted)">Salir</a>
+                <form method="post" action="{% url 'logout' %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm" style="color:var(--text-muted); background:none; border:none; cursor:pointer;">Salir</button>
+                </form>
             {% else %}
                 <a href="{% url 'login' %}" class="btn btn-secondary btn-sm">Iniciar Sesión</a>
                 <a href="{% url 'registro' %}" class="btn btn-primary btn-sm">Registrarse</a>
@@ -68,6 +86,49 @@
             <span class="footer-text">© 2026 GameScout — Encuentra las mejores ofertas de videojuegos.</span>
         </div>
     </footer>
+
+    <!-- Theme Toggle + Comparator + PWA Scripts -->
+    <script>
+        // Theme Toggle
+        (function() {
+            const html = document.documentElement;
+            const toggle = document.getElementById('theme-toggle');
+            const saved = localStorage.getItem('theme') || 'dark';
+            html.setAttribute('data-theme', saved);
+            if (saved === 'light') {
+                document.querySelector('meta[name="theme-color"]').content = '#f5f5fa';
+            }
+            if (toggle) {
+                toggle.addEventListener('click', function() {
+                    const current = html.getAttribute('data-theme');
+                    const next = current === 'dark' ? 'light' : 'dark';
+                    html.setAttribute('data-theme', next);
+                    localStorage.setItem('theme', next);
+                    document.querySelector('meta[name="theme-color"]').content = next === 'dark' ? '#0a0a0f' : '#f5f5fa';
+                });
+            }
+        })();
+
+        // Comparator Badge
+        (function() {
+            const badge = document.getElementById('comparator-badge');
+            const count = document.getElementById('comparator-count');
+            if (badge && count) {
+                const ids = JSON.parse(localStorage.getItem('comparator') || '[]');
+                if (ids.length > 0) {
+                    badge.style.display = 'inline-flex';
+                    count.textContent = ids.length;
+                    badge.href = '/comparar/?juegos=' + ids.join('&juegos=');
+                }
+            }
+        })();
+
+        // PWA Service Worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js')
+                .catch(function() {});
+        }
+    </script>
 
     {% block extra_scripts %}{% endblock %}
 </body>

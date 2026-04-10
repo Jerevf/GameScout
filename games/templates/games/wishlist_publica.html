@@ -1,0 +1,47 @@
+{% extends "games/base.html" %}
+
+{% block title %}Wishlist de {{ propietario.nombre_usuario }} — GameScout{% endblock %}
+
+{% block content %}
+<div class="container section">
+    <div class="profile-header" style="margin-bottom:2rem;">
+        {% if propietario.url_avatar %}
+        <img src="{{ propietario.url_avatar }}" alt="Avatar" class="profile-avatar-img">
+        {% else %}
+        <div class="profile-avatar">{{ propietario.nombre_usuario|first|upper }}</div>
+        {% endif %}
+        <div class="profile-info">
+            <h2>Wishlist de {{ propietario.nombre_usuario }}</h2>
+            <p>{{ favoritos|length }} juego{{ favoritos|length|pluralize:"s" }} en la lista</p>
+        </div>
+    </div>
+
+    {% if favoritos %}
+    <div class="games-grid">
+        {% for juego in favoritos %}
+        <a href="{% url 'detalle_juego' juego.id %}" class="game-card" style="text-decoration:none; color:inherit;">
+            <div class="game-card-image">
+                {% if juego.url_imagen %}
+                <img src="{{ juego.url_imagen }}" alt="{{ juego.titulo }}" loading="lazy">
+                {% else %}
+                <div class="placeholder-img">🎮</div>
+                {% endif %}
+            </div>
+            <div class="game-card-body">
+                <div class="game-card-title">{{ juego.titulo }}</div>
+                <div class="game-card-meta">
+                    {% if juego.desarrollador %}{{ juego.desarrollador.nombre }}{% endif %}
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">💜</div>
+        <h3>Esta wishlist está vacía</h3>
+        <p>Este usuario aún no ha agregado juegos a su lista.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

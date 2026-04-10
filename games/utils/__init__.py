@@ -2,11 +2,18 @@
 Utilidades de autenticación y decoradores de acceso.
 """
 import hashlib
+import secrets
+from datetime import timedelta
 from functools import wraps
 
 import bcrypt
 from django.shortcuts import redirect
 from django.contrib import messages
+from django.core.mail import send_mail
+from django.conf import settings
+from django.template.loader import render_to_string
+from django.utils import timezone
+from django.utils.html import strip_tags
 
 from games.models import Usuarios
 
@@ -74,3 +81,37 @@ def solo_admin(view_func):
             return redirect('home')
         return view_func(request, *args, **kwargs)
     return wrapper
+
+
+# ===============================
+# RECUPERACIÓN DE CONTRASEÑA
+# ===============================
+
+def generate_reset_token():
+    """Genera un token seguro para recuperación de contraseña."""
+    return secrets.token_urlsafe(48)
+
+
+def send_reset_email(usuario, request):
+    """Genera token, lo guarda en el usuario y envía correo de recuperación."""
+    token = generate_reset_token()
+    usuario.token_recuperacion = token
+    usuario.token_expira = timezone.now() + timedelta(hours=1)
+    usuario.save(update_fields=['token_recuperacion', 'token_expira'])
+
+    reset_url = request.build_absolute_uri(f'/restablecer-contrasena/{token}/')
+
+    html_message = render_to_string('games/email_reset_password.html', {
+        'usuario': usuario,
+        'reset_url': reset_url,
+    })
+    plain_message = strip_tags(html_message)
+
+    send_mail(
+        subject='GameScout — Recupera tu contraseña',
+        message=plain_message,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[usuario.correo_electronico],
+        html_message=html_message,
+        fail_silently=False,
+    )

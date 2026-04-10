@@ -50,7 +50,34 @@
                     </select>
                 </div>
 
+                <!-- Rango de Precio -->
+                <div class="filter-group">
+                    <h4>Rango de Precio</h4>
+                    <div style="display:flex; gap:0.5rem; align-items:center;">
+                        <input type="number" name="precio_min" value="{{ precio_min|default:'' }}"
+                            placeholder="Min" step="0.01" min="0"
+                            style="width:50%;padding:0.5rem;background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);color:var(--text-primary);font-family:var(--font-family);font-size:0.85rem;outline:none;">
+                        <span style="color:var(--text-muted);">—</span>
+                        <input type="number" name="precio_max" value="{{ precio_max|default:'' }}"
+                            placeholder="Max" step="0.01" min="0"
+                            style="width:50%;padding:0.5rem;background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);color:var(--text-primary);font-family:var(--font-family);font-size:0.85rem;outline:none;">
+                    </div>
+                </div>
+
+                <!-- Ordenar por -->
+                <div class="filter-group">
+                    <h4>Ordenar por</h4>
+                    <select name="ordenar" id="filtro-ordenar">
+                        <option value="reciente">Más recientes</option>
+                        <option value="nombre">Nombre A-Z</option>
+                        <option value="nombre_desc">Nombre Z-A</option>
+                        <option value="precio">Precio: menor a mayor</option>
+                        <option value="precio_desc">Precio: mayor a menor</option>
+                    </select>
+                </div>
+
                 <button type="submit" class="btn btn-primary" style="width:100%; margin-top:0.5rem;">Filtrar</button>
+                <a href="{% url 'explorar' %}" class="btn btn-secondary" style="width:100%; margin-top:0.5rem; text-align:center; display:block; text-decoration:none;">Limpiar filtros</a>
             </form>
         </aside>
 
@@ -73,6 +100,11 @@
                         <div class="game-card-meta">
                             {% if juego.desarrollador %}{{ juego.desarrollador.nombre }}{% endif %}
                         </div>
+                        {% if juego.precio_minimo %}
+                        <div class="game-card-price">
+                            <span class="price-current">${{ juego.precio_minimo }}</span>
+                        </div>
+                        {% endif %}
                     </div>
                 </a>
                 {% endfor %}
@@ -83,19 +115,19 @@
             <div class="pagination">
                 {% if juegos.has_previous %}
                 <a
-                    href="?page={{ juegos.previous_page_number }}&q={{ query|default:'' }}&genero={{ genero_sel|default:'' }}&plataforma={{ plataforma_sel|default:'' }}&tienda={{ tienda_sel|default:'' }}">‹</a>
+                    href="?page={{ juegos.previous_page_number }}&q={{ query|default:'' }}&genero={{ genero_sel|default:'' }}&plataforma={{ plataforma_sel|default:'' }}&tienda={{ tienda_sel|default:'' }}&precio_min={{ precio_min|default:'' }}&precio_max={{ precio_max|default:'' }}&ordenar={{ ordenar|default:'reciente' }}">‹</a>
                 {% endif %}
                 {% for num in juegos.paginator.page_range %}
                 {% if juegos.number == num %}
                 <span class="current">{{ num }}</span>
                 {% elif num > juegos.number|add:'-3' and num < juegos.number|add:'3' %} <a
-                    href="?page={{ num }}&q={{ query|default:'' }}&genero={{ genero_sel|default:'' }}&plataforma={{ plataforma_sel|default:'' }}&tienda={{ tienda_sel|default:'' }}">
+                    href="?page={{ num }}&q={{ query|default:'' }}&genero={{ genero_sel|default:'' }}&plataforma={{ plataforma_sel|default:'' }}&tienda={{ tienda_sel|default:'' }}&precio_min={{ precio_min|default:'' }}&precio_max={{ precio_max|default:'' }}&ordenar={{ ordenar|default:'reciente' }}">
                     {{ num }}</a>
                     {% endif %}
                     {% endfor %}
                     {% if juegos.has_next %}
                     <a
-                        href="?page={{ juegos.next_page_number }}&q={{ query|default:'' }}&genero={{ genero_sel|default:'' }}&plataforma={{ plataforma_sel|default:'' }}&tienda={{ tienda_sel|default:'' }}">›</a>
+                        href="?page={{ juegos.next_page_number }}&q={{ query|default:'' }}&genero={{ genero_sel|default:'' }}&plataforma={{ plataforma_sel|default:'' }}&tienda={{ tienda_sel|default:'' }}&precio_min={{ precio_min|default:'' }}&precio_max={{ precio_max|default:'' }}&ordenar={{ ordenar|default:'reciente' }}">›</a>
                     {% endif %}
             </div>
             {% endif %}
@@ -116,7 +148,7 @@
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         var params = new URLSearchParams(window.location.search);
-        ['genero', 'plataforma', 'tienda'].forEach(function (name) {
+        ['genero', 'plataforma', 'tienda', 'ordenar'].forEach(function (name) {
             var val = params.get(name);
             if (val) {
                 var sel = document.getElementById('filtro-' + name);
